@@ -23,3 +23,23 @@ MCP é a tomada padrão entre o agente e as ferramentas: o servidor publica a li
 Decisão: a ferramenta devolve só id, title, price, stock e category, e não o JSON inteiro da DummyJSON. Trade-off: escrevo um pouco mais de código, mas gasto menos tokens e o modelo tem menos coisa para confundir ou citar errado.
 
 Descoberta nos testes: a busca da DummyJSON não aceita plural (laptops dá 0 resultados, laptop dá 5) e o catálogo não tem mouse. Um exemplo ruim na docstring faria o modelo errar sem aparecer erro nenhum, e o caso "nada atende" volta como lista vazia, que o agente deve avisar em vez de inventar.
+
+## Tratamento de erro no servidor MCP
+
+Decisão: quando a DummyJSON falha, a ferramenta levanta uma exceção (raise) com mensagem clara, em vez de devolver um dict de erro. Motivo: o resultado fica marcado como erro, então o agente e o backend sabem que a ferramenta falhou e não confundem isso com "nada encontrado" (lista vazia). Também mantém o tipo de retorno list[dict] verdadeiro. Trade-off: o dict de erro é mais simples de escrever, mas parece uma resposta normal.
+
+Há um except para cada tipo de problema: TimeoutException (demorou demais), HTTPStatusError (a API respondeu com erro) e RequestError (não consegui falar com a API). A ordem importa: TimeoutException é filha de RequestError, então precisa vir antes, senão o geral engole o específico. O FastMCP embrulha qualquer exceção da ferramenta e a mensagem que escrevo é a que o modelo lê, por isso ela diz qual serviço falhou (o catálogo) sem jogar o erro técnico cru.
+
+Lição: sem resposta.raise_for_status() o httpx não reclama de um status 500, e o código só quebra adiante com um KeyError enganoso em dados["products"]. É o erro silencioso de novo. Testei os três cenários de falha (timeout com 0.001, status 500 e sem rede simulados) antes de devolver o timeout para 10.0.
+
+## A ferramenta detalhar_produto
+
+A busca devolve vários produtos e o agente escolhe um; detalhar_produto(id) é para quando ele já tem o id e quer confirmar preço e estoque de um item só, chamando /products/{id}. Devolve os mesmos 5 campos da busca (id, title, price, stock, category), para o modelo ler o mesmo formato nas duas ferramentas. Como é um produto só, não tem loop: lê a ficha grande com resposta.json() e monto a ficha pequena campo a campo.
+
+Decisão: id inexistente levanta exceção em vez de devolver {}. Motivo: um dict vazio pareceria um produto sem dados, e o modelo poderia inventar o resto; a exceção marca claramente "esse id não existe". A docstring também diz isso e explica de onde o id vem (do campo id da buscar_produtos), porque o modelo só lê o manual, não o corpo da função.
+
+O 404 e o 500 caem no mesmo except, o HTTPStatusError, porque são o mesmo tipo de exceção. O que muda é o número, que fica em erro.response.status_code. Por isso um if dentro do except separa os dois: 404 quer dizer "o produto não existe" (o agente pode escolher outro), qualquer outro status quer dizer "o catálogo está com problema". Sem essa separação o modelo trataria um id errado como catálogo fora do ar.
+
+Erros que cometi: params={id} cria um set e não um dict, e o id deveria ir no caminho da URL com f"{URL_DETALHE}/{id}". Também esqueci os parênteses de raise_for_status, e sem eles o httpx nem executa a checagem (outro erro silencioso). Por fim, tinha digitado a ficha grande à mão em vez de lê-la da resposta.
+
+Testei com a rede real: id 1 devolveu 200 e os 5 campos; id 99999 devolveu 404 e a minha mensagem. O traceback mostra "The above exception was the direct cause of the following exception", que é o from erro ligando a causa original à mensagem clara. Os caminhos de timeout e RequestError ainda não foram executados; vão para os testes com mock.
