@@ -1,5 +1,6 @@
 import asyncio
 import httpx
+import pytest
 from unittest.mock import AsyncMock, patch
 
 from server import buscar_produtos
@@ -27,3 +28,8 @@ def test_buscar_produtos_lista_vazia():
     with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resposta_falsa)):
         resultado = asyncio.run(buscar_produtos("mouse"))
         assert resultado == []
+
+def test_buscar_produtos_timeout():
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(side_effect= httpx.TimeoutException("Qualquer texto"))):
+        with pytest.raises(RuntimeError, match="A resposta está demorando, problemas de serviço no catálogo."):
+            asyncio.run(buscar_produtos("laptop"))
