@@ -56,3 +56,13 @@ def test_detalhar_produto_sucesso():
         resultado = asyncio.run(detalhar_produto(1))
         assert resultado == {"id": 1, "title": "Laptop", "price": 2000, "stock": 5, "category": "Laptop"}
         assert "description" not in resultado
+
+def test_detalhar_produto_404():
+    resposta_falsa = httpx.Response(
+        404,
+        request=httpx.Request("GET", "https://dummyjson.com/products/99999"),
+    )
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resposta_falsa)):
+        with pytest.raises(RuntimeError, match="Infelizmente não encontramos o ID."):
+            asyncio.run(detalhar_produto(99999))
