@@ -4,6 +4,7 @@ import pytest
 from unittest.mock import AsyncMock, patch
 
 from server import buscar_produtos
+from server import detalhar_produto
 
 def test_buscar_produtos_sucesso():
     resposta_falsa = httpx.Response(
@@ -43,3 +44,15 @@ def test_buscar_produtos_erro_500():
     with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resposta_falsa)):
         with pytest.raises(RuntimeError, match="respondeu"):
             asyncio.run(buscar_produtos("laptop"))
+
+def test_detalhar_produto_sucesso():
+    resposta_falsa = httpx.Response(
+        200,
+        json={"id": 1, "title": "Laptop", "price": 2000, "stock": 5, "category": "Laptop", "description": "", "brand": ""},
+        request=httpx.Request("GET", "https://dummyjson.com/products/1"),
+    )
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resposta_falsa)):
+        resultado = asyncio.run(detalhar_produto(1))
+        assert resultado == {"id": 1, "title": "Laptop", "price": 2000, "stock": 5, "category": "Laptop"}
+        assert "description" not in resultado
