@@ -33,3 +33,13 @@ def test_buscar_produtos_timeout():
     with patch.object(httpx.AsyncClient, "get", new=AsyncMock(side_effect= httpx.TimeoutException("Qualquer texto"))):
         with pytest.raises(RuntimeError, match="A resposta está demorando, problemas de serviço no catálogo."):
             asyncio.run(buscar_produtos("laptop"))
+
+def test_buscar_produtos_erro_500():
+    resposta_falsa = httpx.Response(
+        500,
+        request=httpx.Request("GET", "https://dummyjson.com/products/search"),
+    )
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=resposta_falsa)):
+        with pytest.raises(RuntimeError, match="respondeu"):
+            asyncio.run(buscar_produtos("laptop"))
