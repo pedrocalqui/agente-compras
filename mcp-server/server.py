@@ -17,21 +17,30 @@ async def buscar_produtos(termo: str) -> list[dict]:
         A Lista de produtos pode ter vários itens e o Agente deve escolher entre eles, cada um com id, title, price, stock e category.
         Se nenhum produto for encontrado, devolve uma lista vazia. 
     """
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resposta = await client.get(URL_BUSCA, params={"q": termo})
-        dados = resposta.json()
-        produtos = dados["products"]
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resposta = await client.get(URL_BUSCA, params={"q": termo})    
+            resposta.raise_for_status()
+            dados = resposta.json()
+            produtos = dados["products"]
 
-        resultado = []
-        for produto in produtos:
-            resultado.append({
-                "id": produto["id"],
-                "title": produto["title"],
-                "price": produto["price"],
-                "stock": produto["stock"],
-                "category": produto["category"],
-            })
-        return resultado
+            resultado = []
+            for produto in produtos:
+                resultado.append({
+                    "id": produto["id"],
+                    "title": produto["title"],
+                    "price": produto["price"],
+                    "stock": produto["stock"],
+                    "category": produto["category"],
+                })
+            return resultado
+
+    except httpx.TimeoutException as erro:
+            raise RuntimeError("A resposta está demorando, problemas de serviço no catálogo.") from erro
+    except httpx.HTTPStatusError as erro:
+         raise RuntimeError("O catálogo está passando por problemas, respondeu com erro.") from erro
+    except httpx.RequestError as erro:
+         raise RuntimeError("O catálogo de produtos está indisponível, tente novamente em alguns instantes.") from erro
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    mcp.run(transport="streamable-http")  
