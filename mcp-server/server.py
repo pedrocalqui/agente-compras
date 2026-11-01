@@ -3,7 +3,7 @@ from mcp.server.fastmcp import FastMCP
 
 URL_BUSCA = "https://dummyjson.com/products/search"
 
-mcp = FastMCP("catalogo-produtos")
+mcp = FastMCP("catalogo-produtos", host="0.0.0.0")
 
 @mcp.tool()
 async def buscar_produtos(termo: str) -> list[dict]:
