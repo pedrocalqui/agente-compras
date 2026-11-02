@@ -1,0 +1,6 @@
+.venv
+__pycache__
+.pytest_cache
+basico.py
+async_basico.py
+explorar_api.py
