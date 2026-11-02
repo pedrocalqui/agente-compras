@@ -10,6 +10,8 @@ services:
       POSTGRES_USER: compras
       POSTGRES_PASSWORD: compras_dev
       POSTGRES_DB: compras
+    ports:
+      - "5433:5432"
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
       - db_dados:/var/lib/postgresql/data

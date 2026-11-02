@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from banco import salvar_requisicao
+
 app = FastAPI()
 
 class PedidoChat(BaseModel):
@@ -24,4 +26,9 @@ def saude():
 
 @app.post("/chat")
 def chat(pedido: PedidoChat) -> RespostaChat:
-    return RespostaChat(resposta=f"Recebi: {pedido.mensagem} (resposta falsa, ainda sem LLM)", itens=[], total=0.0)
+    requisicao_id = salvar_requisicao(pedido.mensagem, [], 0.0)
+    return RespostaChat(
+        resposta=f"Recebi: {pedido.mensagem} (requisição {requisicao_id}, resposta falsa, ainda sem LLM)",
+        itens=[],
+        total=0.0,
+    )

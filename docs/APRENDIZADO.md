@@ -121,3 +121,19 @@ Erros que cometi: a função /saude guardou o dict numa variável e esqueceu o r
 Ainda não feito: salvar a requisição no Postgres, ligar o LLM e o LangGraph à rota (a chave da OpenRouter fornecida pela empresa chegou com o teto de US$ 20 esgotado, 403, e estou esperando uma nova), e o backend no docker compose.
 
 Trecho pedido: esta seção foi escrita pelo Claude a meu pedido e entra na lista "trechos pedidos prontos" do README. As classes e a rota /chat eu escrevi, com correções apontadas na revisão.
+
+## Python e Postgres: psycopg e salvar_requisicao
+
+Para o backend falar com o banco por código eu uso um driver, o psycopg (versão 3.3.6, com [binary], que traz o que o Windows precisa). O fluxo é o de uma ligação: conectar (psycopg.connect), executar (conexao.execute), confirmar (commit) e desligar. Dentro de um bloco with psycopg.connect(...) as conexao, a conexão confirma tudo e fecha sozinha ao sair sem erro; se acontecer uma exceção no meio, ele desfaz tudo (rollback). Por isso o cabeçalho e os itens ficam no mesmo bloco: um pedido nunca fica gravado pela metade.
+
+Segurança: os valores nunca entram no SQL com f-string. Uso %s no lugar e passo os valores numa tupla à parte, e o psycopg trata o texto. Senão um texto malicioso digitado pelo usuário viraria comando (SQL injection). O INSERT do cabeçalho usa RETURNING id, que devolve o id gerado; com .fetchone() pego a linha (uma tupla) e [0] é o id, que uso como requisicao_id dos itens.
+
+Decisões: a conexão vem de DATABASE_URL, lida de uma variável de ambiente com um valor padrão para o PC (postgresql://compras:compras_dev@localhost:5433/compras). No compose a variável apontará para o serviço db na porta 5432. Para o backend rodar no meu PC em desenvolvimento, abri a porta do banco no compose (ports: "5433:5432"); uso 5433 para não conflitar com um Postgres instalado no PC. Recriar só o db com docker compose up -d preservou os dados, porque o volume db_dados não foi tocado (sem -v).
+
+Testes reais: chamei salvar_requisicao com 2 itens e li de volta com JOIN (id 1, total 3200.84, os dois itens com preço e quantidade certos). Com um item sem a chave titulo houve KeyError e a tabela requisicoes ficou com o mesmo número de linhas antes e depois, o que prova o rollback. Depois liguei a função ao POST /chat: uma chamada HTTP devolveu 200 com "requisição 3", a linha apareceu na tabela requisicoes, e sem o campo mensagem o Pydantic devolveu 422 antes de gravar qualquer coisa. Apaguei só as linhas de teste. O banco devolve os valores de dinheiro como Decimal (o NUMERIC exato) e o Pydantic converte para float na resposta. O id não volta a ser reutilizado: o Postgres só incrementa, então o primeiro pedido real não será necessariamente o 1.
+
+Erros que passaram por mim: o psycopg não estava instalado no venv do backend e o requirements.txt não tinha a linha dele, o que quebraria o docker build do backend só mais tarde; e apareceu no banco.py a linha from banco import salvar_requisicao (provavelmente um auto-import do editor), que fazia o arquivo importar a si mesmo. O resultado foi um import circular (ImportError: cannot import name ... most likely due to a circular import), o uvicorn nem subia e o teste HTTP voltou sem resposta. Lição: um arquivo nunca importa de si mesmo, e uma sugestão automática do editor não deve ser aceita sem ler.
+
+Ainda não feito: o /chat grava [] e 0.0 porque o agente que monta os itens ainda não existe (depende do LLM, esperando a chave nova da empresa), e o backend ainda não está no docker compose, onde DATABASE_URL terá de apontar para db:5432.
+
+Trecho pedido: o banco.py, as mudanças no main.py (import e chamada de salvar_requisicao), a linha do psycopg no requirements.txt e a porta do banco no docker-compose.yml foram escritos pelo Claude a meu pedido e entram na lista "trechos pedidos prontos" do README. Esta seção também foi escrita pelo Claude a meu pedido.
