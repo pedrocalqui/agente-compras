@@ -1,0 +1,18 @@
+services:
+  mcp-server:
+    build: ./mcp-server
+    ports:
+      - "8000:8000"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: compras
+      POSTGRES_PASSWORD: compras_dev
+      POSTGRES_DB: compras
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - db_dados:/var/lib/postgresql/data
+
+volumes:
+  db_dados:

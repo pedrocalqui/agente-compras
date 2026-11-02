@@ -87,3 +87,21 @@ Erros que cometi: vírgula sobrando na última coluna das duas tabelas; a coluna
 Ainda não testado: o init.sql dentro do docker compose, e o backend gravando de verdade (isso vem com o FastAPI). Atenção: o init.sql só roda quando o volume do banco está vazio; se eu mudar o schema depois, preciso recriar o volume (docker compose down -v, que apaga os dados e só faço com cuidado).
 
 Trecho pedido: esta seção foi escrita pelo Claude a meu pedido e entra na lista "trechos pedidos prontos" do README. As colunas do init.sql eu escrevi, com correções apontadas na revisão.
+
+## docker compose: banco e servidor MCP juntos
+
+Até aqui eu ligava cada caixa com um docker run longo. O docker-compose.yml é a lista de pedidos: descreve todas as caixas (serviços) num arquivo só, e docker compose up liga tudo de uma vez. Para o case são 4 peças, então isso é o que permite ao avaliador rodar o projeto com um comando. Conferi a versão instalada (Docker Compose v5.1.3): nela não se escreve a linha version: do topo, que é obsoleta. O arquivo é YAML, e a indentação (2 espaços, nunca Tab) é o que diz a quem cada linha pertence.
+
+Por enquanto são dois serviços. O mcp-server usa build: ./mcp-server (o Dockerfile que escrevi) e publica a porta 8000. O db usa a imagem postgres:16 (a mesma do teste), com POSTGRES_USER, POSTGRES_PASSWORD e POSTGRES_DB em environment, o init.sql ligado a /docker-entrypoint-initdb.d/init.sql e um volume nomeado, db_dados, em /var/lib/postgresql/data. O volume é o armário do Docker que guarda os dados do banco mesmo que o contêiner seja apagado. O db não tem ports: quem vai falar com o banco são os outros contêineres, pela rede interna, então não precisa abrir porta no meu PC.
+
+Decisão: usuário e senha simples, escritos direto no compose (compras / compras_dev), porque o banco só existe localmente. Trade-off: uma senha no repositório é uma má prática em produção; mais para frente posso mover para o .env. A chave da OpenRouter nunca vai no compose.
+
+O compose cria uma rede interna em que cada serviço é achado pelo nome. Por isso o backend vai falar com http://mcp-server:8000/mcp, e não com localhost (dentro do contêiner do backend, localhost seria ele mesmo). Testei: de um contêiner à parte, ligado à rede agente-compras_default, o cliente MCP usou o endereço http://mcp-server:8000/mcp e listou buscar_produtos e detalhar_produto. A proteção de DNS rebinding do MCP não bloqueou o nome mcp-server.
+
+O que vi na prática ao subir com docker compose up -d --build: o build da imagem, a rede e o volume criados, os dois serviços ligados, o log do banco com "running /docker-entrypoint-initdb.d/init.sql" e dois CREATE TABLE, e as duas tabelas listadas com \dt (dono compras). Havia um contêiner de teste antigo ocupando a porta 8000, que precisou ser parado antes.
+
+Erros que cometi no arquivo: nomes de serviço colados na margem (sem os 2 espaços de recuo); environment escrito como uma lista separada por vírgulas, e não uma linha por variável no formato NOME: valor; depends-on com hífen e vazio (o certo seria depends_on, e o mcp-server nem depende do banco); postgressql com dois "s" no caminho do volume, erro silencioso, porque o arquivo seria aceito mas os dados não ficariam guardados no volume; e dados: db_dados no lugar de declarar o volume com volumes: e db_dados: recuado. Também deixei a aba do VS Code com uma versão antiga do arquivo, e ela mostrou erros que já não existiam no disco.
+
+Cuidados: docker compose down desliga tudo e mantém os dados; docker compose down -v apaga o volume e os dados do banco, então só uso se quiser recomeçar do zero. O init.sql só roda quando o volume está vazio: se eu mudar o schema, preciso recriar o volume.
+
+Trecho pedido: o docker-compose.yml foi corrigido e escrito pelo Claude a meu pedido, depois que meus erros foram apontados na revisão, e entra na lista "trechos pedidos prontos" do README. Esta seção também foi escrita pelo Claude a meu pedido.
