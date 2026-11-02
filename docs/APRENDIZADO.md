@@ -105,3 +105,19 @@ Erros que cometi no arquivo: nomes de serviço colados na margem (sem os 2 espa�
 Cuidados: docker compose down desliga tudo e mantém os dados; docker compose down -v apaga o volume e os dados do banco, então só uso se quiser recomeçar do zero. O init.sql só roda quando o volume está vazio: se eu mudar o schema, preciso recriar o volume.
 
 Trecho pedido: o docker-compose.yml foi corrigido e escrito pelo Claude a meu pedido, depois que meus erros foram apontados na revisão, e entra na lista "trechos pedidos prontos" do README. Esta seção também foi escrita pelo Claude a meu pedido.
+
+## FastAPI: as rotas /saude e /chat
+
+A API do backend é o garçom do restaurante: o chat em React faz o pedido, o garçom leva até a cozinha (agente, LLM, banco) e volta com a resposta. Uma rota é um item do cardápio, formado por método e caminho: GET /saude (me mostre algo, sem enviar dados) e POST /chat (tome este pedido, que vem no corpo). O FastAPI transforma uma função Python em rota com um decorador (@app.get, @app.post) e converte o dict ou a ficha que a função devolve em JSON. O uvicorn é o programa que mantém o app ligado e escutando. Conferi as versões instaladas no venv do backend: fastapi 0.162.0 e uvicorn 0.54.0.
+
+Decisão: o backend tem um venv próprio (backend/.venv) e um requirements.txt próprio, separados do mcp-server, porque cada peça do compose vai ter a sua imagem com as suas dependências. Em desenvolvimento, rodo o uvicorn na porta 8001 (uvicorn main:app --port 8001 --reload), porque a 8000 é do mcp-server no compose.
+
+O Pydantic é o fiscal da portaria: eu descrevo uma ficha (class PedidoChat(BaseModel) com mensagem: str) e ele recusa, antes de a minha função rodar, qualquer pedido fora do formato. Testei: POST /chat com {"mensagem": "3 laptops"} devolveu 200 e a ficha; com {} devolveu 422, dizendo qual campo faltava (body, mensagem), sem eu escrever nenhuma linha para isso. A mesma ficha vale para a saída: se a minha resposta não tem todos os campos, o Pydantic a recusa e o cliente receberia 500.
+
+Contrato do chat, que é uma decisão minha porque o React vai depender dele: entra PedidoChat (mensagem) e sai RespostaChat (resposta, itens e total), onde cada item é um ItemResposta (produto_id, titulo, preco, quantidade). Isso espelha o que o case pede: itens, quantidade, preço e total. Por enquanto a resposta é falsa (itens vazios e total 0.0), para eu montar o React em cima do contrato sem esperar o LLM. A ordem das classes importa: ItemResposta vem antes de RespostaChat, porque a segunda usa a primeira.
+
+Erros que cometi: a função /saude guardou o dict numa variável e esqueceu o return, então devolveria null sem nenhuma mensagem de erro (erro silencioso); o requirements.txt foi escrito com = em vez de ==, o que o pip recusa e quebraria o docker build do backend mais à frente; o RespostaChat da rota /chat foi chamado só com resposta=, e o Pydantic reclamou de itens e total; e depois copiei os nomes do exemplo do professor (produtos e valor) em vez dos nomes da minha própria ficha (itens e total). Também fiz git add com o caminho errado, estando dentro de backend/, e corrigi o requirements.txt depois do git add, então o git ainda guardava a versão antiga (conferi com git show :arquivo antes do commit).
+
+Ainda não feito: salvar a requisição no Postgres, ligar o LLM e o LangGraph à rota (a chave da OpenRouter fornecida pela empresa chegou com o teto de US$ 20 esgotado, 403, e estou esperando uma nova), e o backend no docker compose.
+
+Trecho pedido: esta seção foi escrita pelo Claude a meu pedido e entra na lista "trechos pedidos prontos" do README. As classes e a rota /chat eu escrevi, com correções apontadas na revisão.
