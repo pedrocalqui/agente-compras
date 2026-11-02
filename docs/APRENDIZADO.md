@@ -59,3 +59,15 @@ Erros que cometi: o arquivo estava com o nome dockerfile e deve ser Dockerfile (
 O resultado: o build terminou (imagem mcp-server:latest, 262 MB) e o contêiner subiu com docker run --rm -p 8000:8000 mcp-server. O curl em http://localhost:8000/mcp devolveu 406 Not Acceptable ("Client must accept text/event-stream"). Isso prova que o servidor está vivo e falando MCP, porque ele respondeu com erro de protocolo, mas não prova que as ferramentas buscar_produtos e detalhar_produto aparecem. Para isso falta um cliente MCP de verdade pedindo a lista de ferramentas (próxima etapa).
 
 Trecho pedido: o conteúdo do Dockerfile foi escrito pelo Claude a meu pedido, com explicação linha por linha, e entra na lista "trechos pedidos prontos" do README. Esta seção do APRENDIZADO.md também foi escrita pelo Claude a meu pedido.
+
+## Cliente MCP: listar as ferramentas do servidor
+
+Até aqui eu tinha só o servidor (a tomada). O cliente MCP é quem se pluga nela, e no Dia 2 será o agente. O script listar_ferramentas.py é um cliente mínimo e faz três passos, como ligar para uma empresa: conectar (streamable_http_client(URL)), apresentar-se (sessao.initialize()) e perguntar (sessao.list_tools()). Conferi a API na versão mcp 1.30.0 instalada: streamable_http_client(url) devolve três valores (leitura, escrita e um terceiro que não uso, por isso o _). O async with abre e fecha a ligação sozinho, parecido com o with open dos arquivos.
+
+O resultado real, contra o contêiner ligado: apareceram as duas ferramentas, buscar_produtos e detalhar_produto, cada uma com a docstring que eu escrevi. Isso fecha o que o 406 não provava: um cliente MCP de verdade enxerga as ferramentas. Também mostra que o "manual" que o modelo lê é nome, type hints e docstring, e nunca o corpo da função. Uma docstring vaga ou com exemplo errado (como "laptops" no plural) faria o modelo errar sem aparecer erro nenhum.
+
+A URL é http://localhost:8000/mcp porque o script roda no meu PC e a porta 8000 do contêiner foi ligada à do PC pelo -p. Quando o backend também rodar dentro de um contêiner, localhost passa a significar "o próprio contêiner do backend", então a URL será o nome do serviço no docker compose (algo como http://mcp-server:8000/mcp). Ainda preciso testar isso no compose, inclusive se a proteção de DNS rebinding do MCP aceita esse Host.
+
+Erro que passou por mim: a aba do VS Code ficou com a versão antiga do arquivo (com os TODOs) enquanto o arquivo no disco já estava completo, o editor mostrou erro vermelho e, ao salvar, a versão antiga sobrescreveu a nova e o código se perdeu. Lição: quando o arquivo muda por fora, usar Arquivo → Reverter Arquivo (ou fechar a aba sem salvar) antes de qualquer Ctrl+S, e conferir o disco com wc -l ou git diff.
+
+Trecho pedido: o código de listar_ferramentas.py foi escrito pelo Claude a meu pedido (depois de eu não conseguir completar os TODOs sozinho) e entra na lista "trechos pedidos prontos" do README. Esta seção também foi escrita pelo Claude a meu pedido.
