@@ -16,5 +16,21 @@ services:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
       - db_dados:/var/lib/postgresql/data
 
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://compras:compras_dev@db:5432/compras
+    depends_on:
+      - db
+    ports:
+      - "8001:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
 volumes:
   db_dados:
