@@ -1,0 +1,382 @@
+/* ---------- Estrutura ---------- */
+.app {
+  display: flex;
+  height: 100%;
+  background: var(--bg);
+}
+
+.lateral {
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 12px;
+  background: var(--bg-lateral);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+
+.marca-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.botao-nova {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.botao-nova:hover:not(:disabled) {
+  background: var(--bg-elevado);
+}
+
+.botao-nova:disabled {
+  opacity: 0.5;
+}
+
+.lateral-rodape {
+  margin: auto 8px 0;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.principal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topo {
+  display: none;
+}
+
+.rolagem {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.coluna {
+  width: 100%;
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------- Estado vazio ---------- */
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 14vh;
+  text-align: center;
+}
+
+.vazio-logo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.vazio h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.vazio p {
+  margin: 0 0 28px;
+  max-width: 460px;
+  color: var(--texto-suave);
+}
+
+.sugestoes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 520px;
+}
+
+.sugestao {
+  padding: 12px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.sugestao:hover {
+  background: var(--bg-elevado);
+}
+
+/* ---------- Mensagens ---------- */
+.linha {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+.linha-usuario {
+  justify-content: flex-end;
+}
+
+.bolha-usuario {
+  max-width: 78%;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: var(--bg-elevado);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.conteudo {
+  flex: 1;
+  min-width: 0;
+}
+
+.texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.texto-erro {
+  color: var(--erro);
+}
+
+.cursor {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--texto);
+  vertical-align: middle;
+  animation: piscar 1s ease-in-out infinite;
+}
+
+.pontos {
+  display: flex;
+  gap: 5px;
+  padding: 11px 0;
+}
+
+.pontos span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--texto-suave);
+  animation: pulo 1.2s ease-in-out infinite;
+}
+
+.pontos span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.pontos span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes pulo {
+  0%,
+  80%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes piscar {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* ---------- Tabela de itens ---------- */
+.tabela-wrap {
+  margin-top: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.tabela th,
+.tabela td {
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.tabela thead th {
+  background: var(--bg-elevado);
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.tabela tbody td {
+  border-top: 1px solid var(--borda);
+}
+
+.tabela tfoot td {
+  border-top: 1px solid var(--borda);
+  font-weight: 600;
+}
+
+.tabela .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ---------- Caixa de texto ---------- */
+.rodape {
+  padding: 8px 0 14px;
+}
+
+.caixa {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 26px;
+  background: var(--bg-elevado);
+}
+
+.campo {
+  flex: 1;
+  min-height: 28px;
+  max-height: 200px;
+  padding: 6px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  line-height: 1.5;
+}
+
+.campo::placeholder {
+  color: var(--texto-suave);
+}
+
+.botao-enviar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--texto);
+  color: var(--bg);
+  transition:
+    background 0.15s,
+    opacity 0.15s;
+}
+
+.botao-enviar:disabled {
+  opacity: 0.25;
+}
+
+.aviso {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+/* ---------- Foco visível (acessibilidade) ---------- */
+button:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 800px) {
+  .lateral {
+    display: none;
+  }
+
+  .topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--borda);
+    font-weight: 600;
+  }
+
+  .botao-nova-topo {
+    margin-left: auto;
+    padding: 6px 12px;
+  }
+
+  .vazio {
+    padding-top: 6vh;
+  }
+
+  .vazio h1 {
+    font-size: 23px;
+  }
+
+  .bolha-usuario {
+    max-width: 90%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .pontos span {
+    animation: none;
+  }
+}

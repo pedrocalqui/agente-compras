@@ -1,0 +1,50 @@
+:root {
+  --bg: #212121;
+  --bg-lateral: #171717;
+  --bg-elevado: #2f2f2f;
+  --bg-hover: #3a3a3a;
+  --borda: #3d3d3d;
+  --texto: #ececec;
+  --texto-suave: #a1a1a1;
+  --acento: #10a37f;
+  --acento-hover: #0e8f70;
+  --erro: #ff6b6b;
+
+  font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--bg);
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
