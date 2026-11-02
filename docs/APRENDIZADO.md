@@ -71,3 +71,19 @@ A URL é http://localhost:8000/mcp porque o script roda no meu PC e a porta 8000
 Erro que passou por mim: a aba do VS Code ficou com a versão antiga do arquivo (com os TODOs) enquanto o arquivo no disco já estava completo, o editor mostrou erro vermelho e, ao salvar, a versão antiga sobrescreveu a nova e o código se perdeu. Lição: quando o arquivo muda por fora, usar Arquivo → Reverter Arquivo (ou fechar a aba sem salvar) antes de qualquer Ctrl+S, e conferir o disco com wc -l ou git diff.
 
 Trecho pedido: o código de listar_ferramentas.py foi escrito pelo Claude a meu pedido (depois de eu não conseguir completar os TODOs sozinho) e entra na lista "trechos pedidos prontos" do README. Esta seção também foi escrita pelo Claude a meu pedido.
+
+## PostgreSQL e o db/init.sql
+
+Postgres e PostgreSQL são o mesmo programa: PostgreSQL é o nome oficial e Postgres é o apelido. SQL é outra coisa, é a linguagem dos pedidos (CREATE TABLE, INSERT, SELECT) que o Postgres entende. Uma tabela é uma planilha com colunas fixas e tipadas: o banco recusa um texto numa coluna de número. Cada coluna se escreve como nome, tipo e regras, separadas por vírgula, e a última coluna da tabela não leva vírgula.
+
+Decisão: salvar a requisição em duas tabelas, como uma nota fiscal. A requisicoes é o cabeçalho (id, pedido com o texto do usuário, total, criado_em) e a itens_requisicao são as linhas (id, requisicao_id, produto_id, titulo, preco, quantidade). A coluna requisicao_id é uma chave estrangeira (REFERENCES requisicoes(id)): diz que o item pertence àquele pedido e que o pedido precisa existir. Por isso a requisicoes vem antes no arquivo, já que a outra aponta para ela. Trade-off: são duas tabelas em vez de uma, mas um pedido com vários itens cabe sem repetir o cabeçalho.
+
+Tipos escolhidos: SERIAL PRIMARY KEY para o id que o banco conta sozinho; NUMERIC(10, 2) para dinheiro (valor exato com 2 casas, ao contrário do decimal comum de ponto flutuante, em que 0.1 + 0.2 não dá exatamente 0.3); TIMESTAMP DEFAULT NOW() para o banco preencher a hora do pedido; NOT NULL onde o dado é obrigatório. Guardo titulo e preco no item, e não só o produto_id, porque o pedido registra o que foi comprado naquele momento: se a DummyJSON mudar o preço depois, o histórico não muda.
+
+Como o init.sql roda: a imagem oficial do Postgres executa os arquivos da pasta /docker-entrypoint-initdb.d na primeira vez que o banco sobe, então quem rodar docker compose up recebe as tabelas prontas. Testei com um Postgres 16 descartável (docker run --rm, porta 5433, senha só do teste): o log mostrou "running /docker-entrypoint-initdb.d/init.sql" e dois CREATE TABLE sem erro. Inseri um pedido e um item e li de volta com JOIN (pedido 1, total 3600.50, 3 unidades a 1200.17). O banco recusou um item com requisicao_id 999 (violação da chave estrangeira) e um pedido sem texto (violação do NOT NULL), o que mostra que ele protege os dados sozinho.
+
+Erros que cometi: vírgula sobrando na última coluna das duas tabelas; a coluna da chave estrangeira sem nome (escrevi só o tipo); e depois as peças da linha trocadas, com requisicoes(id) no começo e REFERENCES sozinho no fim. A regra que ficou: toda coluna é nome, tipo e regras, e o REFERENCES leva o destino logo depois.
+
+Ainda não testado: o init.sql dentro do docker compose, e o backend gravando de verdade (isso vem com o FastAPI). Atenção: o init.sql só roda quando o volume do banco está vazio; se eu mudar o schema depois, preciso recriar o volume (docker compose down -v, que apaga os dados e só faço com cuidado).
+
+Trecho pedido: esta seção foi escrita pelo Claude a meu pedido e entra na lista "trechos pedidos prontos" do README. As colunas do init.sql eu escrevi, com correções apontadas na revisão.
