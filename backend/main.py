@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from agente import montar_agente
 from banco import salvar_requisicao
 
 app = FastAPI()
@@ -25,10 +26,13 @@ def saude():
     return r1
 
 @app.post("/chat")
-def chat(pedido: PedidoChat) -> RespostaChat:
+async def chat(pedido: PedidoChat) -> RespostaChat:
+    agente = await montar_agente()
+    resultado = await agente.ainvoke({"messages": [("user", pedido.mensagem)]})
+    texto = resultado["messages"][-1].content
     requisicao_id = salvar_requisicao(pedido.mensagem, [], 0.0)
     return RespostaChat(
-        resposta=f"Recebi: {pedido.mensagem} (requisição {requisicao_id}, resposta falsa, ainda sem LLM)",
+        resposta=f"{texto} (requisição {requisicao_id})",
         itens=[],
         total=0.0,
     )
