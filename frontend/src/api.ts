@@ -16,6 +16,11 @@ export async function enviarMensagem(mensagem: string): Promise<RespostaChat> {
         'Não consegui falar com o servidor. Confira se o backend está no ar.',
       )
     }
+    // O backend manda uma mensagem clara em { detail: "..." } quando o agente falha
+    const corpo = await resposta.json().catch(() => null)
+    if (corpo && typeof corpo.detail === 'string') {
+      throw new Error(corpo.detail)
+    }
     throw new Error(`O servidor respondeu com o status ${resposta.status}.`)
   }
 
