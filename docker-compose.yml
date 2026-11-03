@@ -20,8 +20,12 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://compras:compras_dev@db:5432/compras
+      MCP_URL: http://mcp-server:8000/mcp
+    env_file:
+      - .env
     depends_on:
       - db
+      - mcp-server
     ports:
       - "8001:8000"
 
