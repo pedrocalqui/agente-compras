@@ -1,13 +1,22 @@
 import json
 import os
 
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, SystemMessage
 from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 # Endereço do servidor MCP. No compose é http://mcp-server:8000/mcp.
 MCP_URL = os.environ.get("MCP_URL", "http://localhost:8000/mcp")
+
+# Regulamento que o modelo lê antes de cada pedido.
+INSTRUCAO = """Você é um agente de compras. Responda sempre em português.
+- Para achar produtos, use a ferramenta buscar_produtos com UMA palavra no singular (laptop, não laptops). Para ver um produto específico, use detalhar_produto.
+- Nunca invente produto, preço, estoque ou id: use somente o que as ferramentas devolveram.
+- Respeite quantidade, orçamento e categoria pedidos. Faça uma busca por tipo de produto pedido.
+- Se nenhum produto atender ou o catálogo não tiver o item, diga claramente o que falta, sem sugerir produtos que não foram pedidos.
+- Na resposta final, liste cada item com id, título, quantidade e preço unitário, e o total."""
 
 
 def ator_falso(estado: MessagesState) -> dict:
@@ -48,15 +57,35 @@ def produtos_das_ferramentas(mensagens) -> dict[int, dict]:
     return produtos
 
 
-async def montar_agente(ator=ator_falso):
+async def montar_agente(ator=None):
     """Monta o grafo: ator -> (ferramentas -> ator) -> fim.
 
-    `ator` é o nó que "pensa". Hoje é o falso; depois será o ChatOpenAI.
+    `ator` é o nó que "pensa". Sem argumento, usa o LLM da OpenRouter
+    (precisa de OPENROUTER_API_KEY e OPENROUTER_MODEL no ambiente).
+    Para testar sem LLM, passe ator=ator_falso.
     """
     cliente = MultiServerMCPClient(
         {"catalogo": {"url": MCP_URL, "transport": "streamable_http"}}
     )
     ferramentas = await cliente.get_tools()
+
+    if ator is None:
+        # bind_tools entrega ao modelo o "cardápio" das ferramentas.
+        # temperature=0: respostas estáveis, sem criatividade em preço e quantidade.
+        modelo = ChatOpenAI(
+            model=os.environ["OPENROUTER_MODEL"],
+            api_key=os.environ["OPENROUTER_API_KEY"],
+            base_url="https://openrouter.ai/api/v1",
+            temperature=0,
+            timeout=60,
+            max_retries=1,
+        ).bind_tools(ferramentas)
+
+        async def ator(estado: MessagesState) -> dict:
+            resposta = await modelo.ainvoke(
+                [SystemMessage(INSTRUCAO)] + estado["messages"]
+            )
+            return {"messages": [resposta]}
 
     grafo = StateGraph(MessagesState)
     grafo.add_node("ator", ator)
