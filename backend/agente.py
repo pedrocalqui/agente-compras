@@ -1,3 +1,4 @@
+import json
 import os
 
 from langchain_core.messages import AIMessage
@@ -28,6 +29,23 @@ def ator_falso(estado: MessagesState) -> dict:
         "id": "chamada-1",
     }
     return {"messages": [AIMessage(content="", tool_calls=[pedido_de_ferramenta])]}
+
+
+def produtos_das_ferramentas(mensagens) -> dict[int, dict]:
+    """Devolve {id: produto} com tudo que as ferramentas retornaram.
+
+    O resultado de cada ferramenta chega como uma lista de blocos, e o JSON do
+    produto está como texto na chave "text". Se a ferramenta deu erro, o
+    conteúdo vem como texto simples (não lista), e é ignorado.
+    """
+    produtos = {}
+    for m in mensagens:
+        if m.type != "tool" or not isinstance(m.content, list):
+            continue
+        for bloco in m.content:
+            produto = json.loads(bloco["text"])
+            produtos[produto["id"]] = produto
+    return produtos
 
 
 async def montar_agente(ator=ator_falso):
